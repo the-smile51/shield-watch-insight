@@ -14,16 +14,237 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      activity_logs: {
+        Row: {
+          action: string
+          created_at: string | null
+          details: Json | null
+          id: string
+          ip_address: unknown
+          resource_id: string | null
+          resource_type: string | null
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string | null
+          details?: Json | null
+          id?: string
+          ip_address?: unknown
+          resource_id?: string | null
+          resource_type?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string | null
+          details?: Json | null
+          id?: string
+          ip_address?: unknown
+          resource_id?: string | null
+          resource_type?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      breach_sources: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          discovery_date: string | null
+          id: string
+          name: string
+          total_records: number | null
+          verified: boolean | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          discovery_date?: string | null
+          id?: string
+          name: string
+          total_records?: number | null
+          verified?: boolean | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          discovery_date?: string | null
+          id?: string
+          name?: string
+          total_records?: number | null
+          verified?: boolean | null
+        }
+        Relationships: []
+      }
+      exposures: {
+        Row: {
+          breach_date: string | null
+          breach_source_id: string | null
+          created_at: string | null
+          discovered_at: string | null
+          has_password_hash: boolean | null
+          hash_type: string | null
+          id: string
+          identifier_hash: string
+          identifier_masked: string
+          identifier_type: Database["public"]["Enums"]["exposure_type"]
+          metadata: Json | null
+          risk_level: Database["public"]["Enums"]["risk_level"]
+        }
+        Insert: {
+          breach_date?: string | null
+          breach_source_id?: string | null
+          created_at?: string | null
+          discovered_at?: string | null
+          has_password_hash?: boolean | null
+          hash_type?: string | null
+          id?: string
+          identifier_hash: string
+          identifier_masked: string
+          identifier_type: Database["public"]["Enums"]["exposure_type"]
+          metadata?: Json | null
+          risk_level?: Database["public"]["Enums"]["risk_level"]
+        }
+        Update: {
+          breach_date?: string | null
+          breach_source_id?: string | null
+          created_at?: string | null
+          discovered_at?: string | null
+          has_password_hash?: boolean | null
+          hash_type?: string | null
+          id?: string
+          identifier_hash?: string
+          identifier_masked?: string
+          identifier_type?: Database["public"]["Enums"]["exposure_type"]
+          metadata?: Json | null
+          risk_level?: Database["public"]["Enums"]["risk_level"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exposures_breach_source_id_fkey"
+            columns: ["breach_source_id"]
+            isOneToOne: false
+            referencedRelation: "breach_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string | null
+          full_name: string | null
+          id: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string | null
+          full_name?: string | null
+          id?: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string | null
+          full_name?: string | null
+          id?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      risk_assessments: {
+        Row: {
+          assessed_at: string | null
+          created_at: string | null
+          critical_count: number | null
+          domain: string | null
+          high_count: number | null
+          id: string
+          low_count: number | null
+          medium_count: number | null
+          risk_score: number | null
+          total_exposures: number | null
+        }
+        Insert: {
+          assessed_at?: string | null
+          created_at?: string | null
+          critical_count?: number | null
+          domain?: string | null
+          high_count?: number | null
+          id?: string
+          low_count?: number | null
+          medium_count?: number | null
+          risk_score?: number | null
+          total_exposures?: number | null
+        }
+        Update: {
+          assessed_at?: string | null
+          created_at?: string | null
+          critical_count?: number | null
+          domain?: string | null
+          high_count?: number | null
+          id?: string
+          low_count?: number | null
+          medium_count?: number | null
+          risk_score?: number | null
+          total_exposures?: number | null
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string | null
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_any_role: { Args: { _user_id: string }; Returns: boolean }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "super_admin" | "security_analyst" | "auditor" | "read_only"
+      exposure_type:
+        | "email"
+        | "username"
+        | "phone"
+        | "password_hash"
+        | "ip_address"
+        | "financial"
+        | "personal_info"
+      risk_level: "low" | "medium" | "high" | "critical"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +371,18 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["super_admin", "security_analyst", "auditor", "read_only"],
+      exposure_type: [
+        "email",
+        "username",
+        "phone",
+        "password_hash",
+        "ip_address",
+        "financial",
+        "personal_info",
+      ],
+      risk_level: ["low", "medium", "high", "critical"],
+    },
   },
 } as const
