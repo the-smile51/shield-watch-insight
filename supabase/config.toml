@@ -1,1 +1,10 @@
 project_id = "osuiqnacyhaihxplisle"
+
+[functions.search]
+verify_jwt = true
+
+[functions.stats]
+verify_jwt = true
+
+[functions.exposures]
+verify_jwt = true
