@@ -13,19 +13,48 @@ serve(async (req) => {
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 
-    console.log("Stats API request");
+    // Get and validate authorization header
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      console.error("Missing authorization header");
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
 
-    // Fetch all exposures for counting
+    // Create client with user's token so RLS applies
+    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+      global: {
+        headers: { Authorization: authHeader },
+      },
+    });
+
+    // Verify the user is authenticated
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      console.error("Authentication failed:", authError?.message);
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    console.log("Stats API request for user:", user.id);
+
+    // Fetch all exposures for counting (RLS will filter based on user's role)
     const { data: exposures, error: exposuresError } = await supabase
       .from("exposures")
       .select("risk_level, discovered_at");
 
     if (exposuresError) {
       console.error("Exposures error:", exposuresError);
-      throw exposuresError;
+      return new Response(
+        JSON.stringify({ error: "Failed to fetch statistics" }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     // Count by risk level
@@ -40,7 +69,7 @@ serve(async (req) => {
     const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
     let recentCount = 0;
 
-    exposures?.forEach((exp: any) => {
+    exposures?.forEach((exp: { risk_level: string; discovered_at: string | null }) => {
       const level = exp.risk_level as keyof typeof riskCounts;
       if (riskCounts[level] !== undefined) {
         riskCounts[level]++;
@@ -50,7 +79,7 @@ serve(async (req) => {
       }
     });
 
-    // Fetch breach sources count
+    // Fetch breach sources count (RLS will filter based on user's role)
     const { count: sourcesCount } = await supabase
       .from("breach_sources")
       .select("*", { count: "exact", head: true });
