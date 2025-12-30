@@ -19,28 +19,39 @@ export function StatCard({
   iconColor = "text-primary",
 }: StatCardProps) {
   return (
-    <div className="stat-card animate-fade-in">
+    <div className="stat-card animate-fade-in group">
       <div className="flex items-start justify-between">
-        <div>
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+        <div className="space-y-1">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
             {title}
           </p>
-          <p className="mt-2 text-3xl font-semibold tracking-tight">{value}</p>
+          <p className="text-4xl font-bold tracking-tight text-gradient">
+            {value}
+          </p>
           {change && (
             <p
               className={cn(
-                "mt-1 text-xs font-medium",
+                "mt-2 text-xs font-medium flex items-center gap-1.5",
                 changeType === "positive" && "text-success",
                 changeType === "negative" && "text-destructive",
                 changeType === "neutral" && "text-muted-foreground"
               )}
             >
+              <span className={cn(
+                "inline-block w-1.5 h-1.5 rounded-full",
+                changeType === "positive" && "bg-success",
+                changeType === "negative" && "bg-destructive animate-pulse",
+                changeType === "neutral" && "bg-muted-foreground"
+              )} />
               {change}
             </p>
           )}
         </div>
-        <div className={cn("p-2.5 rounded-lg bg-secondary/50", iconColor)}>
-          <Icon className="h-5 w-5" />
+        <div className={cn(
+          "p-3.5 rounded-2xl bg-gradient-to-br from-secondary to-muted transition-all duration-300 group-hover:scale-110",
+          iconColor
+        )}>
+          <Icon className="h-6 w-6" />
         </div>
       </div>
     </div>
