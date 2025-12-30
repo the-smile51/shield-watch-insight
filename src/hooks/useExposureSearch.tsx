@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { getSafeErrorMessage, logSecureError, validateSearchQuery } from "@/lib/errorUtils";
 
 export interface ExposureResult {
   id: string;
@@ -30,7 +31,20 @@ export function useExposureSearch() {
   const { toast } = useToast();
 
   const search = useCallback(async (query: string, filters: SearchFilters) => {
-    if (!query.trim()) return;
+    // Validate and sanitize input
+    const validation = validateSearchQuery(query);
+    if (!validation.isValid) {
+      if (validation.error) {
+        toast({
+          title: "Invalid search",
+          description: validation.error,
+          variant: "destructive",
+        });
+      }
+      return;
+    }
+    
+    const sanitizedQuery = validation.sanitized;
     
     setIsLoading(true);
     try {
@@ -48,7 +62,7 @@ export function useExposureSearch() {
           metadata,
           breach_sources (name)
         `, { count: "exact" })
-        .ilike("identifier_masked", `%${query}%`);
+        .ilike("identifier_masked", `%${sanitizedQuery}%`);
 
       // Apply filters
       if (filters.dataType && filters.dataType !== "all") {
@@ -112,11 +126,11 @@ export function useExposureSearch() {
         details: JSON.parse(JSON.stringify({ query, filters, results_count: count })),
       }]);
 
-    } catch (error: any) {
-      console.error("Search error:", error);
+    } catch (error: unknown) {
+      logSecureError("Search", error);
       toast({
         title: "Search failed",
-        description: error.message,
+        description: getSafeErrorMessage(error),
         variant: "destructive",
       });
     } finally {

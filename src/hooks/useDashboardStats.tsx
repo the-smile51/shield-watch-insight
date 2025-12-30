@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { logSecureError } from "@/lib/errorUtils";
 
 export interface DashboardStats {
   totalExposures: number;
@@ -114,7 +115,7 @@ export function useDashboardStats() {
         setExposureTrend(trendData);
 
       } catch (error) {
-        console.error("Error fetching dashboard stats:", error);
+        logSecureError("Dashboard Stats", error);
       } finally {
         setIsLoading(false);
       }

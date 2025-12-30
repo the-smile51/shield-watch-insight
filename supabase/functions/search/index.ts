@@ -1,10 +1,35 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+// CORS configuration - restrict to allowed origins
+function getCorsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get("origin") || "";
+  
+  // Allowed origins
+  const allowedOrigins = [
+    Deno.env.get("SUPABASE_URL") || "",
+    "https://lovable.dev",
+    "https://gptengineer.app",
+    "http://localhost:3000",
+    "http://localhost:5173",
+    "http://localhost:8080",
+  ];
+  
+  // Check if origin is allowed (including subdomains)
+  const isAllowed = allowedOrigins.some(allowed => {
+    if (origin === allowed) return true;
+    if (allowed === "https://lovable.dev" && origin.endsWith(".lovable.dev")) return true;
+    if (allowed === "https://gptengineer.app" && origin.endsWith(".gptengineer.app")) return true;
+    return false;
+  });
+  
+  return {
+    "Access-Control-Allow-Origin": isAllowed ? origin : "",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Max-Age": "86400",
+  };
+}
 
 // Escape special characters for ILIKE pattern matching
 function escapeIlikePattern(input: string): string {
@@ -12,8 +37,10 @@ function escapeIlikePattern(input: string): string {
 }
 
 serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
+  
   if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
+    return new Response(null, { status: 204, headers: corsHeaders });
   }
 
   try {
@@ -127,7 +154,7 @@ serve(async (req) => {
     console.error("API error:", error);
     return new Response(
       JSON.stringify({ error: "Internal server error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { status: 500, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
     );
   }
 });
