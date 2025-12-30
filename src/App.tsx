@@ -2,8 +2,9 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { AuthProvider, useAuth } from "@/hooks/useAuth";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { AuthProvider } from "@/hooks/useAuth";
+import { ProtectedRoute, RoleBasedRoute } from "@/components/auth/RoleBasedRoute";
 import Index from "./pages/Index";
 import Search from "./pages/Search";
 import Auth from "./pages/Auth";
@@ -18,37 +19,56 @@ import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-muted-foreground">Loading...</div>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return <Navigate to="/auth" replace />;
-  }
-
-  return <>{children}</>;
-}
-
 function AppRoutes() {
   return (
     <Routes>
       <Route path="/auth" element={<Auth />} />
+      
+      {/* Routes accessible by any authenticated user */}
       <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
-      <Route path="/search" element={<ProtectedRoute><Search /></ProtectedRoute>} />
-      <Route path="/exposures" element={<ProtectedRoute><Exposures /></ProtectedRoute>} />
-      <Route path="/risk" element={<ProtectedRoute><Risk /></ProtectedRoute>} />
-      <Route path="/activity" element={<ProtectedRoute><Activity /></ProtectedRoute>} />
-      <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
-      <Route path="/users" element={<ProtectedRoute><Users /></ProtectedRoute>} />
-      <Route path="/security" element={<ProtectedRoute><Security /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+      
+      {/* Routes accessible by auditors, analysts, and admins */}
+      <Route path="/search" element={
+        <RoleBasedRoute allowedRoles={["super_admin", "security_analyst", "auditor"]}>
+          <Search />
+        </RoleBasedRoute>
+      } />
+      <Route path="/exposures" element={
+        <RoleBasedRoute allowedRoles={["super_admin", "security_analyst", "auditor"]}>
+          <Exposures />
+        </RoleBasedRoute>
+      } />
+      <Route path="/risk" element={
+        <RoleBasedRoute allowedRoles={["super_admin", "security_analyst", "auditor"]}>
+          <Risk />
+        </RoleBasedRoute>
+      } />
+      <Route path="/reports" element={
+        <RoleBasedRoute allowedRoles={["super_admin", "security_analyst", "auditor"]}>
+          <Reports />
+        </RoleBasedRoute>
+      } />
+      
+      {/* Routes accessible by analysts and admins only */}
+      <Route path="/activity" element={
+        <RoleBasedRoute allowedRoles={["super_admin", "security_analyst"]}>
+          <Activity />
+        </RoleBasedRoute>
+      } />
+      <Route path="/security" element={
+        <RoleBasedRoute allowedRoles={["super_admin", "security_analyst"]}>
+          <Security />
+        </RoleBasedRoute>
+      } />
+      
+      {/* Admin-only routes */}
+      <Route path="/users" element={
+        <RoleBasedRoute allowedRoles={["super_admin"]}>
+          <Users />
+        </RoleBasedRoute>
+      } />
+      
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
