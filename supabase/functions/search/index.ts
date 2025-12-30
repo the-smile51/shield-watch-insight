@@ -6,32 +6,68 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+// Escape special characters for ILIKE pattern matching
+function escapeIlikePattern(input: string): string {
+  return input.replace(/[%_\\]/g, (char) => `\\${char}`);
+}
+
 serve(async (req) => {
-  // Handle CORS preflight
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+
+    // Get and validate authorization header
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      console.error("Missing authorization header");
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Create client with user's token so RLS applies
+    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+      global: {
+        headers: { Authorization: authHeader },
+      },
+    });
+
+    // Verify the user is authenticated
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      console.error("Authentication failed:", authError?.message);
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    console.log("Authenticated user:", user.id);
 
     const url = new URL(req.url);
-    const query = url.searchParams.get("q") || "";
+    const rawQuery = url.searchParams.get("q") || "";
     const dataType = url.searchParams.get("type") || "all";
     const riskLevel = url.searchParams.get("risk") || "all";
-    const limit = parseInt(url.searchParams.get("limit") || "100");
+    const limit = Math.min(parseInt(url.searchParams.get("limit") || "100"), 100);
     const offset = parseInt(url.searchParams.get("offset") || "0");
 
-    console.log("Search API request:", { query, dataType, riskLevel, limit, offset });
+    console.log("Search API request:", { userId: user.id, query: rawQuery, dataType, riskLevel, limit, offset });
 
-    if (!query) {
+    if (!rawQuery) {
       return new Response(
         JSON.stringify({ error: "Query parameter 'q' is required" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
+
+    // Sanitize and validate query
+    const query = rawQuery.trim().slice(0, 200); // Limit query length
+    const escapedQuery = escapeIlikePattern(query);
 
     let queryBuilder = supabase
       .from("exposures")
@@ -47,7 +83,7 @@ serve(async (req) => {
         metadata,
         breach_sources (name)
       `, { count: "exact" })
-      .ilike("identifier_masked", `%${query}%`);
+      .ilike("identifier_masked", `%${escapedQuery}%`);
 
     if (dataType !== "all") {
       queryBuilder = queryBuilder.eq("identifier_type", dataType);
@@ -64,7 +100,7 @@ serve(async (req) => {
     if (error) {
       console.error("Search error:", error);
       return new Response(
-        JSON.stringify({ error: error.message }),
+        JSON.stringify({ error: "Failed to search exposures" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
