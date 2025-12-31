@@ -1,4 +1,4 @@
-import { Bell, Search, User, LogOut, Settings, ChevronDown } from "lucide-react";
+import { Search, User, LogOut, Settings, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/useAuth";
@@ -11,6 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { NotificationCenter } from "@/components/notifications/NotificationCenter";
 
 export function Header() {
   const { user, signOut } = useAuth();
@@ -36,12 +37,7 @@ export function Header() {
         {/* Actions */}
         <div className="flex items-center gap-4">
           {/* Notifications */}
-          <Button variant="ghost" size="icon" className="relative h-11 w-11 rounded-xl hover:bg-secondary/80">
-            <Bell className="h-5 w-5" />
-            <span className="absolute -top-0.5 -right-0.5 h-5 w-5 rounded-full bg-destructive text-[10px] font-bold flex items-center justify-center animate-pulse">
-              3
-            </span>
-          </Button>
+          <NotificationCenter />
 
           {/* User Menu */}
           <div className="flex items-center gap-4 pl-4 border-l border-border">

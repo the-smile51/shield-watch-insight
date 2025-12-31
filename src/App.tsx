@@ -17,6 +17,7 @@ import Security from "./pages/Security";
 import Settings from "./pages/Settings";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
+import DatabaseConnections from "./pages/DatabaseConnections";
 
 const queryClient = new QueryClient();
 
@@ -68,6 +69,11 @@ function AppRoutes() {
       <Route path="/users" element={
         <RoleBasedRoute allowedRoles={["super_admin"]}>
           <Users />
+        </RoleBasedRoute>
+      } />
+      <Route path="/databases" element={
+        <RoleBasedRoute allowedRoles={["super_admin", "security_analyst"]}>
+          <DatabaseConnections />
         </RoleBasedRoute>
       } />
       
