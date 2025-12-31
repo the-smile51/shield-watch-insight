@@ -80,6 +80,48 @@ export type Database = {
         }
         Relationships: []
       }
+      export_history: {
+        Row: {
+          created_at: string
+          download_url: string | null
+          expires_at: string | null
+          export_type: string
+          file_name: string
+          file_size: number | null
+          filters: Json | null
+          id: string
+          record_count: number | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          download_url?: string | null
+          expires_at?: string | null
+          export_type: string
+          file_name: string
+          file_size?: number | null
+          filters?: Json | null
+          id?: string
+          record_count?: number | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          download_url?: string | null
+          expires_at?: string | null
+          export_type?: string
+          file_name?: string
+          file_size?: number | null
+          filters?: Json | null
+          id?: string
+          record_count?: number | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       exposures: {
         Row: {
           breach_date: string | null
@@ -129,6 +171,92 @@ export type Database = {
             columns: ["breach_source_id"]
             isOneToOne: false
             referencedRelation: "breach_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      external_db_connections: {
+        Row: {
+          connection_config: Json
+          created_at: string
+          created_by: string | null
+          db_type: string
+          error_message: string | null
+          id: string
+          is_active: boolean
+          last_sync_at: string | null
+          name: string
+          sync_status: string | null
+          updated_at: string
+        }
+        Insert: {
+          connection_config?: Json
+          created_at?: string
+          created_by?: string | null
+          db_type: string
+          error_message?: string | null
+          id?: string
+          is_active?: boolean
+          last_sync_at?: string | null
+          name: string
+          sync_status?: string | null
+          updated_at?: string
+        }
+        Update: {
+          connection_config?: Json
+          created_at?: string
+          created_by?: string | null
+          db_type?: string
+          error_message?: string | null
+          id?: string
+          is_active?: boolean
+          last_sync_at?: string | null
+          name?: string
+          sync_status?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          created_at: string
+          id: string
+          is_read: boolean
+          message: string
+          metadata: Json | null
+          related_exposure_id: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          message: string
+          metadata?: Json | null
+          related_exposure_id?: string | null
+          title: string
+          type?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          message?: string
+          metadata?: Json | null
+          related_exposure_id?: string | null
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_related_exposure_id_fkey"
+            columns: ["related_exposure_id"]
+            isOneToOne: false
+            referencedRelation: "exposures"
             referencedColumns: ["id"]
           },
         ]

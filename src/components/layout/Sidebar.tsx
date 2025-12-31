@@ -25,6 +25,7 @@ const navigation = [
 
 const management = [
   { name: "Users", href: "/users", icon: Users },
+  { name: "Databases", href: "/databases", icon: Database },
   { name: "Security", href: "/security", icon: Shield },
   { name: "Settings", href: "/settings", icon: Settings },
   { name: "Profile", href: "/profile", icon: User },
