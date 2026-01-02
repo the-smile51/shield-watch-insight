@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -18,12 +18,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Bootstrap user profile and role
+  const bootstrapUser = useCallback(async (fullName?: string) => {
+    try {
+      await supabase.rpc('bootstrap_current_user', { _full_name: fullName || '' });
+    } catch (error) {
+      console.error('Bootstrap error:', error);
+    }
+  }, []);
+
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
+      async (event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
         setLoading(false);
+        
+        // Bootstrap on sign in
+        if (event === 'SIGNED_IN' && session?.user) {
+          const fullName = session.user.user_metadata?.full_name;
+          setTimeout(() => bootstrapUser(fullName), 0);
+        }
       }
     );
 
@@ -31,10 +46,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
+      
+      // Bootstrap if already signed in
+      if (session?.user) {
+        const fullName = session.user.user_metadata?.full_name;
+        bootstrapUser(fullName);
+      }
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [bootstrapUser]);
 
   const signIn = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
