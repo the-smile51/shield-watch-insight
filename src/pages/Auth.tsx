@@ -178,4 +178,6 @@ const Auth = forwardRef<HTMLDivElement>(function Auth(_, ref) {
       </div>
     </div>
   );
-}
+});
+
+export default Auth;
